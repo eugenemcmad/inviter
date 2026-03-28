@@ -68,3 +68,30 @@ func TestParseEmail_ErrIsInvalid(t *testing.T) {
 		t.Fatalf("want ErrInvalidEmail, got %v", err)
 	}
 }
+
+func TestParseEmail_boundary_longLocalPart(t *testing.T) {
+	t.Parallel()
+	// RFC 5321: local part up to 64 octets (before @).
+	local := strings.Repeat("a", 64)
+	raw := local + "@example.com"
+	e, err := ParseEmail(raw)
+	if err != nil {
+		t.Fatalf("64-char local: %v", err)
+	}
+	if e.String() != raw {
+		t.Fatalf("round-trip: got %q", e.String())
+	}
+}
+
+func TestParseEmail_punycodeDomain(t *testing.T) {
+	t.Parallel()
+	// ASCII/punycode form of an IDN label; net/mail accepts it as a normal domain.
+	raw := "user@xn--mnchen-3ya.de"
+	e, err := ParseEmail(raw)
+	if err != nil {
+		t.Fatalf("punycode domain: %v", err)
+	}
+	if e.String() != raw {
+		t.Fatalf("got %q", e.String())
+	}
+}

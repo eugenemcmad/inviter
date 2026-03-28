@@ -1,3 +1,4 @@
+// Package config tests Load: CONFIG_FILE JSON plus env overrides (t.Setenv; tests are not parallel).
 package config
 
 import (

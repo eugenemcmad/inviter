@@ -26,13 +26,13 @@ Single JSON file next to `go.mod`. Keys: `http_addr`, `mongo_uri`, `mongo_db`. S
 
 **Precedence:** JSON file first, then **environment wins** (Docker Compose and CI set `MONGO_URI` / etc. without editing the file).
 
-**Naming vs `tech-spec.md` §12:** the assignment example uses `HTTP_PORT=3000`. This repo documents **`HTTP_ADDR`** (typical for Go) and also accepts **`HTTP_PORT`** so copy-paste from the spec works without edits.
+**`HTTP_ADDR` vs `HTTP_PORT`:** this repo documents **`HTTP_ADDR`** (typical for Go) and also accepts **`HTTP_PORT`** alone (e.g. `HTTP_PORT=3000` → listen on `:3000`) so either style works. If both are set, **`HTTP_ADDR`** wins.
 
-See `.env.example` for env var names only.
+Environment variable names match the table above; the app also reads **`config.json`** (see keys `http_addr`, `mongo_uri`, `mongo_db`).
 
 ## Swagger / OpenAPI
 
-The assignment does not require Swagger/OpenAPI. This repo still ships it as a common way to document HTTP APIs: static files and **`swagger.yaml`** under **`internal/api/swagger_static/`**. Open **`GET /swagger/index.html`** in a browser (or follow the redirect from **`GET /swagger`**). The UI loads the spec from the same origin (`/swagger/swagger.yaml`).
+Swagger/OpenAPI is optional for deployment; this repo still ships static files and **`swagger.yaml`** under **`internal/api/swagger_static/`** as a common way to document the HTTP API. Open **`GET /swagger/index.html`** in a browser (or follow the redirect from **`GET /swagger`**). The UI loads the spec from the same origin (`/swagger/swagger.yaml`).
 
 ## Run locally (recommended)
 
@@ -54,8 +54,6 @@ Requires **Docker** and **Compose v2.20+** (for `--wait`). The DB is exposed on 
 | **3000** | **HTTP API** — with `make dev`, the API runs **on the host** (`go run`) **after** migrate succeeds; wait until the process is listening. It is **not** the `app` Docker service unless you use full compose (below). |
 
 If **8081** or **3000** refused connection: run `make dev` (or at least `make dev-up` for 8081), check nothing else uses those ports, and for **3000** wait for migrate + API startup logs.
-
-On **Windows**, `make dev`, `make test-all`, and `make test-race` call **PowerShell** scripts under `scripts/` so **Ctrl+C** does not get stuck on cmd.exe’s “Terminate batch job (Y/N)?” prompt.
 
 ### Without `make dev` (manual)
 
@@ -123,4 +121,4 @@ You should get **HTTP 200** and an empty body.
 
 **JetBrains HTTP Client (GoLand / IDEA):** **`api/tests.http`** — named requests, `{{host}}` from **`api/http-client.env.json`** (environment **dev**).
 
-For automated tests see [TESTING.md](TESTING.md).
+For automated tests see [TESTING.md](TESTING.md). Makefile targets: `make help` or the table at the top of [TESTING.md](TESTING.md).

@@ -2,14 +2,15 @@ package api
 
 import "testing"
 
+// parseEmailPayload accepts only capital "Email" (strict JSON contract for POST body).
 func Test_parseEmailPayload(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		raw     string
-		want    string
-		wantOK  bool
+		name   string
+		raw    string
+		want   string
+		wantOK bool
 	}{
 		{
 			name:   "valid",

@@ -1,5 +1,7 @@
 //go:build e2e
 
+// Package e2e is black-box HTTP tests: TestMain starts Mongo (testcontainers or MONGO_URI) and an API
+// (httptest or E2E_BASE_URL). Run: go test -tags=e2e ./e2e -v — see docs/TESTING.md.
 package e2e
 
 import (
@@ -62,6 +64,7 @@ func runAgainstExternalAPI(m *testing.M, base string) int {
 		return 1
 	}
 	suiteBaseURL = strings.TrimRight(base, "/")
+	slog.Info("e2e suite ready", "mode", "external_api", "base", suiteBaseURL, "db", dbName)
 	return m.Run()
 }
 
@@ -102,6 +105,7 @@ func runWithTestcontainers(m *testing.M) int {
 	srv := httptest.NewServer(newE2ERouter(repo))
 	defer srv.Close()
 	suiteBaseURL = srv.URL
+	slog.Info("e2e suite ready", "mode", "testcontainers", "base", suiteBaseURL, "db", dbName)
 
 	return m.Run()
 }

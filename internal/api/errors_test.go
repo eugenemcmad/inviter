@@ -9,6 +9,19 @@ import (
 	"inviter/internal/domain"
 )
 
+// TestHTTPStatus_contract_duplicate_409_limit_410 documents the public contract: duplicate email
+// for the same invitation maps to 409 Conflict; exhausted invitation maps to 410 Gone (see docs/DEPLOYMENT.md).
+func TestHTTPStatus_contract_duplicate_409_limit_410(t *testing.T) {
+	t.Parallel()
+	t.Log("public contract: ErrAlreadyRegistered -> 409 Conflict, ErrLimitReached -> 410 Gone")
+	if got := HTTPStatus(domain.ErrAlreadyRegistered); got != http.StatusConflict {
+		t.Fatalf("ErrAlreadyRegistered -> %d want %d (409 Conflict)", got, http.StatusConflict)
+	}
+	if got := HTTPStatus(domain.ErrLimitReached); got != http.StatusGone {
+		t.Fatalf("ErrLimitReached -> %d want %d (410 Gone)", got, http.StatusGone)
+	}
+}
+
 func TestHTTPStatus(t *testing.T) {
 	t.Parallel()
 

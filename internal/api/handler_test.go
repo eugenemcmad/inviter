@@ -39,6 +39,7 @@ func postInvitation(t *testing.T, r http.Handler, path, contentType, body string
 	return rr
 }
 
+// Register: Content-Type gate, JSON parsing, domain errors → HTTP status, empty body on 200, max body size.
 func TestHandler_Register(t *testing.T) {
 	t.Parallel()
 
@@ -151,6 +152,13 @@ func TestHandler_Register(t *testing.T) {
 		rr := postInvitation(t, r, "/api/v1/invitations/twitter-reg1", "application/json", `{"Email":"a@b.co"}`)
 		if rr.Body.Len() != 0 {
 			t.Fatalf("expected empty body, got %q", rr.Body.String())
+		}
+		if rr.Code != http.StatusOK {
+			t.Fatalf("status %d", rr.Code)
+		}
+		cl := rr.Header().Get("Content-Length")
+		if cl != "" && cl != "0" {
+			t.Fatalf("empty 200 response: Content-Length should be absent or 0, got %q", cl)
 		}
 	})
 

@@ -19,6 +19,44 @@ func TestNewInvitationRegistry_invalidMaxUses(t *testing.T) {
 	}
 }
 
+func TestInvitationRegistry_maxUses_boundary_one(t *testing.T) {
+	t.Parallel()
+	reg, err := NewInvitationRegistry(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := mustParseEmail(t, "a@example.com")
+	b := mustParseEmail(t, "b@example.com")
+	if err := reg.Register(a); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Register(b); err == nil || !errors.Is(err, ErrLimitReached) {
+		t.Fatalf("second distinct email at maxUses=1: %v", err)
+	}
+	if reg.RegisteredCount() != 1 {
+		t.Fatalf("count")
+	}
+}
+
+func TestInvitationRegistry_maxUses_boundary_maxSpec(t *testing.T) {
+	t.Parallel()
+	reg, err := NewInvitationRegistry(InvitationMaxUsesMax)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e1 := mustParseEmail(t, "first@example.com")
+	e2 := mustParseEmail(t, "second@example.com")
+	if err := reg.Register(e1); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Register(e2); err != nil {
+		t.Fatal(err)
+	}
+	if reg.RegisteredCount() != 2 {
+		t.Fatalf("count")
+	}
+}
+
 func TestInvitationRegistry_Register_serial(t *testing.T) {
 	t.Parallel()
 
@@ -47,6 +85,7 @@ func TestInvitationRegistry_Register_serial(t *testing.T) {
 	}
 }
 
+// Concurrent registration against in-memory registry (no DB); complements repository integration races.
 func TestInvitationRegistry_Concurrent_differentEmails_respectsMaxUses(t *testing.T) {
 	t.Parallel()
 
@@ -93,6 +132,7 @@ func TestInvitationRegistry_Concurrent_differentEmails_respectsMaxUses(t *testin
 	close(start)
 	wg.Wait()
 
+	t.Logf("Concurrent different emails: ok=%d limit=%d", okCount.Load(), limitCount.Load())
 	if got := int(okCount.Load()); got != maxUses {
 		t.Fatalf("successes: got %d want %d", got, maxUses)
 	}
@@ -137,6 +177,7 @@ func TestInvitationRegistry_Concurrent_sameEmail_onlyOneSuccess(t *testing.T) {
 	close(start)
 	wg.Wait()
 
+	t.Logf("Concurrent same email: ok=%d dup=%d", okCount.Load(), dupCount.Load())
 	if got := int(okCount.Load()); got != 1 {
 		t.Fatalf("successes: got %d want 1", got)
 	}

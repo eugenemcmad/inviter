@@ -82,6 +82,7 @@ func TestE2E_Ready(t *testing.T) {
 func TestE2E_RegisterOK(t *testing.T) {
 	base := baseURL(t)
 	email := fmt.Sprintf("e2e-ok-%d@example.com", time.Now().UnixNano())
+	t.Logf("POST /invitations/twitter-reg1 register ok, email=%s", email)
 	st, body := postInvitation(t, base, "twitter-reg1", "application/json",
 		fmt.Sprintf(`{"Email":%q}`, email))
 	if st != http.StatusOK {
@@ -95,6 +96,7 @@ func TestE2E_RegisterOK(t *testing.T) {
 func TestE2E_DuplicateReturns409(t *testing.T) {
 	base := baseURL(t)
 	email := fmt.Sprintf("e2e-dup-%d@example.com", time.Now().UnixNano())
+	t.Logf("duplicate -> 409: telegram-test, email=%s", email)
 	payload := fmt.Sprintf(`{"Email":%q}`, email)
 	st1, _ := postInvitation(t, base, "telegram-test", "application/json", payload)
 	if st1 != http.StatusOK {
@@ -111,6 +113,7 @@ func TestE2E_LimitExhaustedReturns410(t *testing.T) {
 	if suiteLimitCode == "" {
 		t.Fatal("suiteLimitCode not set")
 	}
+	t.Logf("limit -> 410: code=%s (maxUses=1)", suiteLimitCode)
 	a := fmt.Sprintf("e2e-lim-a-%d@example.com", time.Now().UnixNano())
 	b := fmt.Sprintf("e2e-lim-b-%d@example.com", time.Now().UnixNano())
 	st1, body1 := postInvitation(t, base, suiteLimitCode, "application/json", fmt.Sprintf(`{"Email":%q}`, a))

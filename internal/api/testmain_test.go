@@ -8,7 +8,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	// Discard slog output by default; use `go test -v` to see more test output.
+	// Quiet slog in api tests (handlers may log); use `go test ./internal/api -v` for verbose output.
 	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
 	os.Exit(m.Run())
 }

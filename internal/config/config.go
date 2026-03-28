@@ -27,7 +27,7 @@ type fileConfig struct {
 // The repository ships config.json with local-dev defaults so reviewers can run without extra setup.
 //
 // Listen address: HTTP_ADDR (e.g. :3000) takes precedence. If unset, HTTP_PORT is accepted
-// for compatibility with tech-spec examples that use HTTP_PORT=3000 (mapped to :3000).
+// (e.g. HTTP_PORT=3000 → :3000).
 func Load() (Config, error) {
 	c := Config{
 		HTTPAddr: ":3000",

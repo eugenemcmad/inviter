@@ -35,24 +35,25 @@ Not in scope: sending email, admin UI, creating invites over HTTP.
 
 ## Quick start
 
-1. **Go 1.24+** and **Docker** with Compose **v2.20+** (for `docker compose up --wait`).
-2. From the repo root, **one command** starts MongoDB (container), waits until it is healthy, runs migrations, then the API on the host:
+1. **Go 1.24+**, **GNU Make**, and **Docker** with Compose **v2.20+** (for `docker compose up --wait`).
+2. From the repo root, **one command** starts MongoDB (container), waits until healthy, runs migrations, then the API on the host:
 
 ```bash
 make dev
 ```
 
-API listens on **`:3000`** by default (`config.json` or **`HTTP_ADDR`** / **`HTTP_PORT`** — see [DEPLOYMENT.md](docs/DEPLOYMENT.md)). Stop Mongo when done: `make docker-down` (or `docker compose down`).
+API listens on **`:3000`** by default (`config.json` or **`HTTP_ADDR`** / **`HTTP_PORT`** — see [DEPLOYMENT.md](docs/DEPLOYMENT.md)). Stop containers when done: `make docker-down` (or `docker compose down`).
 
-**Full test run** (Mongo + migrate + `go test ./...` with integration tests): `make test-all`.
+**Tests:** unit tests — `make test`; full suite with integration (Compose Mongo + `MONGO_URI`) — `make test-all`. Details: [TESTING.md](docs/TESTING.md).
 
-More options and **curl**: **[DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+More options and **curl**: [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Docs
 
 | File | Topic |
 |------|--------|
+| [Makefile](Makefile) | `make help` — build, test, dev, Docker |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Env vars, local run, Docker, manual checks |
 | [TESTING.md](docs/TESTING.md) | Unit, race, integration, e2e |
 
-Use **`make help`** for targets (`dev`, `test-all`, `build`, `test`, `e2e`, …). **E2E:** `make e2e` runs `go test -v -tags=e2e` so you see request logs and `--- PASS` per test; plain `go test -tags=e2e` without **`-v`** only prints the final `ok` line (Go’s default).
+**E2E:** `make e2e` adds **`-v`** so you see per-test `PASS` and handler logs; `go test -tags=e2e` without **`-v`** only prints the final `ok` line (Go default).
