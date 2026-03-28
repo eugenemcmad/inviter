@@ -20,12 +20,19 @@ Single JSON file next to `go.mod`. Keys: `http_addr`, `mongo_uri`, `mongo_db`. S
 |----------|---------|---------|
 | `MONGO_URI` | MongoDB connection string | From `config.json` if unset |
 | `MONGO_DB` | Database name | `inviter` |
-| `HTTP_ADDR` | Address the API listens on | `:3000` |
+| `HTTP_ADDR` | Listen address (host:port), e.g. `:3000` or `127.0.0.1:3000` | `:3000` |
+| `HTTP_PORT` | Port number only (e.g. `3000` → listen on `:3000`). Ignored if `HTTP_ADDR` is set. | — |
 | `CONFIG_FILE` | Path to JSON config | `config.json` in the current working directory |
 
 **Precedence:** JSON file first, then **environment wins** (Docker Compose and CI set `MONGO_URI` / etc. without editing the file).
 
+**Naming vs `tech-spec.md` §12:** the assignment example uses `HTTP_PORT=3000`. This repo documents **`HTTP_ADDR`** (typical for Go) and also accepts **`HTTP_PORT`** so copy-paste from the spec works without edits.
+
 See `.env.example` for env var names only.
+
+## Swagger / OpenAPI
+
+В **формулировке задания** отдельный Swagger/OpenAPI **не обязателен**. В репозитории он добавлен как **распространённый стандарт** описания HTTP API: статика и спека в **`internal/api/swagger_static/`**, в браузере — **`GET /swagger/index.html`** (или редирект с **`GET /swagger`**). Спека загружается с того же хоста (`/swagger/swagger.yaml`).
 
 ## Run locally (recommended)
 
@@ -107,6 +114,7 @@ You should get **HTTP 200** and an empty body.
 |---------------|-------------|
 | Valid JSON with `"Email"` and a new email | **200** |
 | Same `code` + same email again | **409** |
+| Valid new email but invitation has no remaining uses | **410** |
 | Invitation code that does not exist | **404** |
 | `Content-Type` not `application/json` | **415** |
 | Missing `"Email"` key, bad JSON, or invalid email | **400** |

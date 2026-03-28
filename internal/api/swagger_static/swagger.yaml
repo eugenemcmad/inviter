@@ -49,7 +49,9 @@ paths:
         '404':
           description: Invitation code not found
         '409':
-          description: Conflict (email already registered or code already used)
+          description: Conflict — this email already registered for this invitation code
+        '410':
+          description: Gone — invitation usage limit reached (no remaining slots)
         '415':
           description: Unsupported Media Type
         '500':

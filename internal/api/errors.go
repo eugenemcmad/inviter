@@ -14,7 +14,9 @@ func HTTPStatus(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, domain.ErrInvitationNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, domain.ErrLimitReached), errors.Is(err, domain.ErrAlreadyRegistered):
+	case errors.Is(err, domain.ErrLimitReached):
+		return http.StatusGone
+	case errors.Is(err, domain.ErrAlreadyRegistered):
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError

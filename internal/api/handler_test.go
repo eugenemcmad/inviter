@@ -104,7 +104,7 @@ func TestHandler_Register(t *testing.T) {
 		}{
 			{"ok", nil, http.StatusOK},
 			{"not found", domain.ErrInvitationNotFound, http.StatusNotFound},
-			{"limit", domain.ErrLimitReached, http.StatusConflict},
+			{"limit", domain.ErrLimitReached, http.StatusGone},
 			{"already registered", domain.ErrAlreadyRegistered, http.StatusConflict},
 			{"internal", errOpaque, http.StatusInternalServerError},
 		}

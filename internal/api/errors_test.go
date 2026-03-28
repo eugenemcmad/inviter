@@ -19,7 +19,7 @@ func TestHTTPStatus(t *testing.T) {
 	}{
 		{"invalid email", domain.ErrInvalidEmail, http.StatusBadRequest},
 		{"invitation not found", domain.ErrInvitationNotFound, http.StatusNotFound},
-		{"limit reached", domain.ErrLimitReached, http.StatusConflict},
+		{"limit reached", domain.ErrLimitReached, http.StatusGone},
 		{"already registered", domain.ErrAlreadyRegistered, http.StatusConflict},
 		{"opaque", errors.New("db down"), http.StatusInternalServerError},
 	}
@@ -42,6 +42,7 @@ func TestHTTPStatus(t *testing.T) {
 		}{
 			{"wrap not found", fmt.Errorf("mongo: %w", domain.ErrInvitationNotFound), http.StatusNotFound},
 			{"wrap conflict", fmt.Errorf("layer: %w", domain.ErrAlreadyRegistered), http.StatusConflict},
+			{"wrap limit", fmt.Errorf("layer: %w", domain.ErrLimitReached), http.StatusGone},
 		}
 		for _, tc := range wrapped {
 			t.Run(tc.name, func(t *testing.T) {

@@ -16,6 +16,9 @@ import (
 	"inviter/internal/repository"
 )
 
+// e2eLimitInviteCode is a single-use invitation created in TestMain for limit-vs-duplicate tests.
+var e2eLimitInviteCode string
+
 func TestMain(m *testing.M) {
 	if os.Getenv("E2E_BASE_URL") == "" {
 		os.Exit(m.Run())
@@ -42,6 +45,11 @@ func TestMain(m *testing.M) {
 	}
 	if err := repo.SeedInvitations(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "e2e: SeedInvitations: %v\n", err)
+		os.Exit(1)
+	}
+	e2eLimitInviteCode = fmt.Sprintf("e2e-limit-%d", time.Now().UnixNano())
+	if err := repo.ReplaceInvitation(ctx, e2eLimitInviteCode, 1, 0); err != nil {
+		fmt.Fprintf(os.Stderr, "e2e: ReplaceInvitation: %v\n", err)
 		os.Exit(1)
 	}
 	os.Exit(m.Run())
@@ -138,6 +146,23 @@ func TestE2E_DuplicateReturns409(t *testing.T) {
 	st2, body := postInvitation(t, base, "telegram-test", "application/json", payload)
 	if st2 != http.StatusConflict {
 		t.Fatalf("second POST: status %d, body %q", st2, body)
+	}
+}
+
+func TestE2E_LimitExhaustedReturns410(t *testing.T) {
+	base := baseURL(t)
+	if e2eLimitInviteCode == "" {
+		t.Skip("set E2E_BASE_URL and MONGO_URI so TestMain creates a one-slot invite")
+	}
+	a := fmt.Sprintf("e2e-lim-a-%d@example.com", time.Now().UnixNano())
+	b := fmt.Sprintf("e2e-lim-b-%d@example.com", time.Now().UnixNano())
+	st1, body1 := postInvitation(t, base, e2eLimitInviteCode, "application/json", fmt.Sprintf(`{"Email":%q}`, a))
+	if st1 != http.StatusOK {
+		t.Fatalf("first POST: status %d, body %q", st1, body1)
+	}
+	st2, body2 := postInvitation(t, base, e2eLimitInviteCode, "application/json", fmt.Sprintf(`{"Email":%q}`, b))
+	if st2 != http.StatusGone {
+		t.Fatalf("second POST (limit): status %d, body %q", st2, body2)
 	}
 }
 

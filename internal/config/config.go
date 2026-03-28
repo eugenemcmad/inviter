@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 )
 
 // DefaultConfigFile is the config file path when CONFIG_FILE is unset.
@@ -24,6 +25,9 @@ type fileConfig struct {
 // Load reads defaults, then merges config.json (path from CONFIG_FILE or DefaultConfigFile),
 // then applies environment variables — env always wins (Docker, CI, tests).
 // The repository ships config.json with local-dev defaults so reviewers can run without extra setup.
+//
+// Listen address: HTTP_ADDR (e.g. :3000) takes precedence. If unset, HTTP_PORT is accepted
+// for compatibility with tech-spec examples that use HTTP_PORT=3000 (mapped to :3000).
 func Load() (Config, error) {
 	c := Config{
 		HTTPAddr: ":3000",
@@ -33,8 +37,14 @@ func Load() (Config, error) {
 	if err := mergeJSONFile(path, &c); err != nil {
 		return Config{}, err
 	}
-	if v := os.Getenv("HTTP_ADDR"); v != "" {
+	if v := strings.TrimSpace(os.Getenv("HTTP_ADDR")); v != "" {
 		c.HTTPAddr = v
+	} else if p := strings.TrimSpace(os.Getenv("HTTP_PORT")); p != "" {
+		if strings.HasPrefix(p, ":") {
+			c.HTTPAddr = p
+		} else {
+			c.HTTPAddr = ":" + p
+		}
 	}
 	if v := os.Getenv("MONGO_URI"); v != "" {
 		c.MongoURI = v

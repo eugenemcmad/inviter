@@ -31,3 +31,5 @@ logger
 .cursorignore
 ACCOMPANYING*
 TO_DO.md
+docs/12-factors-check.md
+docs/arch-check.md

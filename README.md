@@ -7,7 +7,17 @@ Go service backed by **MongoDB**: one HTTP endpoint to register interest by **in
 - **`GET /health`** — liveness (HTTP **200**, empty body).
 - **`GET /ready`** — readiness: HTTP **200** if MongoDB is reachable, **503** otherwise.
 - **`GET /swagger/index.html`** — Swagger UI (OpenAPI: **`internal/api/swagger_static/swagger.yaml`**).
-- **`POST /api/v1/invitations/{code}`** — JSON `{"Email":"user@example.com"}`; responses have **no body**; status codes include 200, 400, 404, 409, 415, 500.
+- **`POST /api/v1/invitations/{code}`** — JSON `{"Email":"user@example.com"}`; responses have **no body**. HTTP status:
+
+  | Code | Meaning |
+  |------|---------|
+  | **200** | Accepted |
+  | **400** | Bad JSON, missing `"Email"`, or invalid email |
+  | **404** | Unknown invitation code |
+  | **409** | Same email already registered for this code |
+  | **410** | Invitation usage limit reached |
+  | **415** | `Content-Type` is not `application/json` |
+  | **500** | Internal error |
 - **MongoDB** collections `invitations` and `invitation_registrations`; indexes and seed data are applied by **`inviter-migrate`** (separate from the API process).
 - **Seed codes:** `twitter-reg1`, `telegram-test`, `instagram-hello` (with configured limits — see `internal/repository` seed).
 - **Logging:** `log/slog` JSON to stdout; `request_id` via chi.
@@ -32,17 +42,17 @@ Not in scope: sending email, admin UI, creating invites over HTTP.
 make dev
 ```
 
-API listens on **`:3000`** (see **`config.json`**). Stop Mongo when done: `make docker-down` (or `docker compose down`).
+API listens on **`:3000`** by default (`config.json` or **`HTTP_ADDR`** / **`HTTP_PORT`** — see [DEPLOYMENT.md](docs/DEPLOYMENT.md)). Stop Mongo when done: `make docker-down` (or `docker compose down`).
 
 **Full test run** (Mongo + migrate + `go test ./...` with integration tests): `make test-all`.
 
-More options and **curl**: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+More options and **curl**: **[DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
 ## Docs
 
 | File | Topic |
 |------|--------|
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Env vars, local run, Docker, manual checks |
-| [docs/TESTING.md](docs/TESTING.md) | Unit, race, integration, e2e |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Env vars, local run, Docker, manual checks |
+| [TESTING.md](docs/TESTING.md) | Unit, race, integration, e2e |
 
 Use **`make help`** for targets (`dev`, `test-all`, `build`, `test`, `e2e`, …).

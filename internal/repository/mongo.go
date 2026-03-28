@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"inviter/internal/domain"
@@ -14,8 +15,8 @@ import (
 )
 
 const (
-	invitationsColl    = "invitations"
-	registrationsColl  = "invitation_registrations"
+	invitationsColl   = "invitations"
+	registrationsColl = "invitation_registrations"
 )
 
 type Mongo struct {
@@ -69,6 +70,9 @@ func (m *Mongo) SeedInvitations(ctx context.Context) error {
 		{Code: "instagram-hello", MaxUses: 10, UsedCount: 0},
 	}
 	for _, inv := range seed {
+		if err := domain.ValidateMaxUses(inv.MaxUses); err != nil {
+			return fmt.Errorf("seed %q: %w", inv.Code, err)
+		}
 		filter := bson.M{"code": inv.Code}
 		update := bson.M{"$setOnInsert": bson.M{
 			"code":      inv.Code,
@@ -82,6 +86,19 @@ func (m *Mongo) SeedInvitations(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// ReplaceInvitation sets or replaces a single invitation document (tests, e2e setup).
+func (m *Mongo) ReplaceInvitation(ctx context.Context, code string, maxUses, usedCount int) error {
+	if err := domain.ValidateMaxUses(maxUses); err != nil {
+		return err
+	}
+	if usedCount < 0 {
+		return fmt.Errorf("usedCount must be non-negative")
+	}
+	doc := model.Invitation{Code: code, MaxUses: maxUses, UsedCount: usedCount}
+	_, err := m.db.Collection(invitationsColl).ReplaceOne(ctx, bson.M{"code": code}, doc, options.Replace().SetUpsert(true))
+	return err
 }
 
 // ReserveSlot increments usedCount if code exists and usedCount < maxUses.

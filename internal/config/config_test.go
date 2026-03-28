@@ -8,6 +8,7 @@ import (
 
 func TestLoad_JSONThenEnvOverride(t *testing.T) {
 	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("HTTP_PORT", "")
 	t.Setenv("MONGO_URI", "")
 	t.Setenv("MONGO_DB", "")
 	t.Setenv("CONFIG_FILE", "")
@@ -37,10 +38,43 @@ func TestLoad_JSONThenEnvOverride(t *testing.T) {
 	}
 }
 
+func TestLoad_HTTP_PORT_alias(t *testing.T) {
+	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("HTTP_PORT", "3000")
+	t.Setenv("MONGO_URI", "mongodb://x")
+	t.Setenv("MONGO_DB", "")
+	t.Setenv("CONFIG_FILE", filepath.Join(t.TempDir(), "absent.json"))
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.HTTPAddr != ":3000" {
+		t.Fatalf("got %q", cfg.HTTPAddr)
+	}
+}
+
+func TestLoad_HTTP_ADDR_over_HTTP_PORT(t *testing.T) {
+	t.Setenv("HTTP_ADDR", ":5000")
+	t.Setenv("HTTP_PORT", "3000")
+	t.Setenv("MONGO_URI", "mongodb://x")
+	t.Setenv("MONGO_DB", "")
+	t.Setenv("CONFIG_FILE", filepath.Join(t.TempDir(), "absent.json"))
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.HTTPAddr != ":5000" {
+		t.Fatalf("got %q", cfg.HTTPAddr)
+	}
+}
+
 func TestLoad_MissingMongo(t *testing.T) {
 	t.Setenv("CONFIG_FILE", filepath.Join(t.TempDir(), "nope.json"))
 	t.Setenv("MONGO_URI", "")
 	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("HTTP_PORT", "")
 	t.Setenv("MONGO_DB", "")
 	_, err := Load()
 	if err == nil {

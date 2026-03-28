@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Pinger is implemented by *repository.Mongo for readiness checks.
+// Pinger is the readiness dependency (e.g. Mongo connectivity). Implemented by the DB adapter.
 type Pinger interface {
 	Ping(ctx context.Context) error
 }
