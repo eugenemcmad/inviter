@@ -110,6 +110,7 @@ func runWithTestcontainers(m *testing.M) int {
 	return m.Run()
 }
 
+// prepareDB matches production migrate intent: indexes, seed codes, plus a one-use invite for 410 tests.
 func prepareDB(ctx context.Context, repo *repository.Mongo) error {
 	if err := repo.EnsureIndexes(ctx); err != nil {
 		return err

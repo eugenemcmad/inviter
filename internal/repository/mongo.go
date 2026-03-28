@@ -24,6 +24,7 @@ type Mongo struct {
 	db     *mongo.Database
 }
 
+// Connect dials MongoDB and pings once; dbName selects the database for all collections below.
 func Connect(ctx context.Context, uri, dbName string) (*Mongo, error) {
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(uri))
 	if err != nil {
@@ -45,6 +46,7 @@ func (m *Mongo) Ping(ctx context.Context) error {
 	return m.client.Ping(ctx, nil)
 }
 
+// EnsureIndexes creates unique indexes: invitation code, and (invitationCode, email) for registrations.
 func (m *Mongo) EnsureIndexes(ctx context.Context) error {
 	_, err := m.db.Collection(invitationsColl).Indexes().CreateOne(ctx, mongo.IndexModel{
 		Keys:    bson.D{{Key: "code", Value: 1}},
@@ -63,6 +65,7 @@ func (m *Mongo) EnsureIndexes(ctx context.Context) error {
 	return err
 }
 
+// SeedInvitations upserts the three default invitations without overwriting existing rows (setOnInsert).
 func (m *Mongo) SeedInvitations(ctx context.Context) error {
 	seed := []model.Invitation{
 		{Code: "twitter-reg1", MaxUses: 100, UsedCount: 0},
@@ -101,7 +104,8 @@ func (m *Mongo) ReplaceInvitation(ctx context.Context, code string, maxUses, use
 	return err
 }
 
-// ReserveSlot increments usedCount if code exists and usedCount < maxUses.
+// ReserveSlot atomically increments usedCount when usedCount < maxUses (single findOneAndUpdate).
+// If no document matched, it distinguishes missing invitation (404 domain error) from full quota (limit error).
 func (m *Mongo) ReserveSlot(ctx context.Context, code string) error {
 	filter := bson.M{
 		"code": code,
@@ -140,6 +144,7 @@ func (m *Mongo) RollbackReservation(ctx context.Context, code string) error {
 	return err
 }
 
+// HasRegistration reports whether a registration row exists (duplicate check before reserving a slot).
 func (m *Mongo) HasRegistration(ctx context.Context, code, email string) (bool, error) {
 	var out model.Registration
 	err := m.db.Collection(registrationsColl).FindOne(ctx, bson.M{
@@ -155,6 +160,7 @@ func (m *Mongo) HasRegistration(ctx context.Context, code, email string) (bool, 
 	return true, nil
 }
 
+// InsertRegistration inserts a registration; duplicate key on (invitationCode, email) → ErrAlreadyRegistered.
 func (m *Mongo) InsertRegistration(ctx context.Context, code, email string) error {
 	doc := model.Registration{
 		InvitationCode: code,

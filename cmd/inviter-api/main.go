@@ -1,3 +1,4 @@
+// Command inviter-api is the HTTP server for invitation registration.
 package main
 
 import (

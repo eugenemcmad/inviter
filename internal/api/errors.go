@@ -7,7 +7,9 @@ import (
 	"inviter/internal/domain"
 )
 
-// HTTPStatus maps domain errors to HTTP status; unknown → 500.
+// HTTPStatus maps domain errors to HTTP status; anything else → 500.
+// ErrLimitReached uses 410 Gone (resource no longer available for this code), not 429,
+// per the agreed API contract for exhausted invitations.
 func HTTPStatus(err error) int {
 	switch {
 	case errors.Is(err, domain.ErrInvalidEmail):

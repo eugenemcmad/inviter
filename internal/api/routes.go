@@ -4,8 +4,8 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// RegisterRoutes attaches HTTP routes (health, Swagger static UI, registration).
-// pinger is used for GET /ready only (e.g. *repository.Mongo implements Pinger).
+// RegisterRoutes attaches health, Swagger, and POST registration. pinger is only for GET /ready
+// so routes do not depend on a concrete Mongo type (dependency inversion).
 func RegisterRoutes(r chi.Router, h *Handler, pinger Pinger) {
 	r.Get("/health", HealthLive)
 	r.Get("/ready", HealthReady(pinger))

@@ -9,6 +9,9 @@ import (
 	"inviter/internal/logging"
 )
 
+// RegistrationRepo is the persistence port for one registration use case.
+// Intended call order: HasRegistration → ReserveSlot → InsertRegistration; if InsertRegistration
+// fails after ReserveSlot, RollbackReservation must undo the slot increment.
 type RegistrationRepo interface {
 	HasRegistration(ctx context.Context, code, email string) (bool, error)
 	ReserveSlot(ctx context.Context, code string) error
@@ -24,8 +27,9 @@ func NewRegistration(repo RegistrationRepo) *Registration {
 	return &Registration{repo: repo}
 }
 
-// Register persists a signup request. Returns nil on success or a domain error.
-// Invariants match domain.InvitationRegistry (duplicate email, cap N); persistence uses Mongo atomicity.
+// Register persists a signup: checks duplicate email, reserves one slot on the invitation,
+// then inserts the registration row. If insert fails after a successful reserve, it rolls back usedCount.
+// Concurrent duplicate inserts still hit the unique index and surface ErrAlreadyRegistered.
 func (s *Registration) Register(ctx context.Context, code string, email domain.Email) error {
 	emailStr := email.String()
 

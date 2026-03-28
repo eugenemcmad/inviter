@@ -17,6 +17,7 @@ import (
 
 const maxBodyBytes = 1 << 20 // 1 MiB
 
+// RegistrationService is the signup use case the handler calls (implemented by service.Registration).
 type RegistrationService interface {
 	Register(ctx context.Context, code string, email domain.Email) error
 }
@@ -25,6 +26,9 @@ type Handler struct {
 	Svc RegistrationService
 }
 
+// Register handles POST /api/v1/invitations/{code}.
+// Expects Content-Type application/json and a JSON object with key "Email" only (capital E).
+// On success and on client errors the response body is empty; only the status code carries meaning.
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	ct := r.Header.Get("Content-Type")
 	mt, _, err := mime.ParseMediaType(ct)

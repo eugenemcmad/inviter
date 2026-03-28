@@ -10,7 +10,8 @@ type Email struct {
 	v string
 }
 
-// ParseEmail builds Email from raw input after normalization and validation.
+// ParseEmail normalizes input (trim, lower case) and validates with net/mail.ParseAddress
+// so local part, domain, and common edge cases stay consistent with Go’s mail parser.
 func ParseEmail(raw string) (Email, error) {
 	s := strings.TrimSpace(strings.ToLower(raw))
 	if s == "" {

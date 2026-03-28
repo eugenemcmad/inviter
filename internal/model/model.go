@@ -2,6 +2,8 @@ package model
 
 import "time"
 
+// Invitation is the BSON document for an invitation. UsedCount is how many registrations
+// have been committed; ReserveSlot increments it when under MaxUses.
 type Invitation struct {
 	Code      string `bson:"code"`
 	MaxUses   int    `bson:"maxUses"`

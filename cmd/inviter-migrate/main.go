@@ -1,3 +1,4 @@
+// Command inviter-migrate creates indexes and seeds invitations; run once per environment or before API startup.
 package main
 
 import (
