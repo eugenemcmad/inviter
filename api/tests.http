@@ -1,0 +1,100 @@
+// Inviter API — JetBrains HTTP Client (GoLand / IDEA).
+// Pick environment "dev" (uses {{host}} from http-client.env.json next to this file).
+
+### Health — liveness (GET)
+GET {{host}}/health
+
+### Ready — MongoDB reachable (GET)
+GET {{host}}/ready
+
+### Swagger UI (GET)
+GET {{host}}/swagger/index.html
+
+### Register — success (unique email per run via dynamic variable)
+POST {{host}}/api/v1/invitations/twitter-reg1
+Content-Type: application/json
+
+{
+  "Email": "ide-{{$uuid}}@example.com"
+}
+
+> {%
+    client.test("HTTP 200", function () {
+        client.assert(response.status === 200);
+    });
+    client.test("Empty body", function () {
+        client.assert(response.body === "", "response body should be empty");
+    });
+%}
+
+### Register — duplicate (run twice: first 200, then 409; same email both times)
+# Change nothing between runs, or set duplicate@example.com and run this block twice after migrate/seed.
+POST {{host}}/api/v1/invitations/telegram-test
+Content-Type: application/json
+
+{
+  "Email": "ide-duplicate@example.com"
+}
+
+> {%
+    client.test("HTTP 200 or 409", function () {
+        client.assert(
+            response.status === 200 || response.status === 409,
+            "first registration 200, repeat same 409"
+        );
+    });
+%}
+
+### Unknown invitation code — 404
+POST {{host}}/api/v1/invitations/no-such-invite-ide
+Content-Type: application/json
+
+{
+  "Email": "x@example.com"
+}
+
+> {%
+    client.test("HTTP 404", function () {
+        client.assert(response.status === 404);
+    });
+%}
+
+### Wrong Content-Type — 415
+POST {{host}}/api/v1/invitations/twitter-reg1
+Content-Type: text/plain
+
+{}
+
+> {%
+    client.test("HTTP 415", function () {
+        client.assert(response.status === 415);
+    });
+%}
+
+### Wrong JSON key (lowercase email) — 400
+POST {{host}}/api/v1/invitations/twitter-reg1
+Content-Type: application/json
+
+{
+  "email": "wrong-key@example.com"
+}
+
+> {%
+    client.test("HTTP 400", function () {
+        client.assert(response.status === 400);
+    });
+%}
+
+### Invalid email — 400
+POST {{host}}/api/v1/invitations/twitter-reg1
+Content-Type: application/json
+
+{
+  "Email": "not-an-email"
+}
+
+> {%
+    client.test("HTTP 400", function () {
+        client.assert(response.status === 400);
+    });
+%}

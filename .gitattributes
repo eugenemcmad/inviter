@@ -1,0 +1,2 @@
+# Shell entrypoint must use LF for Alpine/Linux containers
+scripts/docker-entrypoint.sh text eol=lf

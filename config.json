@@ -1,0 +1,5 @@
+{
+  "http_addr": ":3000",
+  "mongo_uri": "mongodb://mongo:mongo@127.0.0.1:27017/?authSource=admin",
+  "mongo_db": "inviter"
+}

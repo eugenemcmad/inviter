@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: Inviter API
+  description: API for managing invitations and registrations.
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Service is alive
+  /ready:
+    get:
+      summary: Readiness probe
+      responses:
+        '200':
+          description: Service is ready and connected to dependencies
+        '503':
+          description: Service unavailable
+  /api/v1/invitations/{code}:
+    post:
+      summary: Register email with an invitation code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The invitation code
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Email
+              properties:
+                Email:
+                  type: string
+                  format: email
+                  description: User's email address
+      responses:
+        '200':
+          description: Registration successfully accepted
+        '400':
+          description: Bad request (invalid payload or format)
+        '404':
+          description: Invitation code not found
+        '409':
+          description: Conflict (email already registered or code already used)
+        '415':
+          description: Unsupported Media Type
+        '500':
+          description: Internal server error
