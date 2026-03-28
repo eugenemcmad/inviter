@@ -9,8 +9,6 @@ import (
 	"inviter/internal/logging"
 )
 
-// TODO: add concurrent tests (parallel POSTs for same invitation / same email).
-
 type RegistrationRepo interface {
 	HasRegistration(ctx context.Context, code, email string) (bool, error)
 	ReserveSlot(ctx context.Context, code string) error
@@ -27,6 +25,7 @@ func NewRegistration(repo RegistrationRepo) *Registration {
 }
 
 // Register persists a signup request. Returns nil on success or a domain error.
+// Invariants match domain.InvitationRegistry (duplicate email, cap N); persistence uses Mongo atomicity.
 func (s *Registration) Register(ctx context.Context, code string, email domain.Email) error {
 	emailStr := email.String()
 

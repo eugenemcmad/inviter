@@ -24,6 +24,8 @@ go test ./... -count=1
 
 The `e2e` package is a no-op without the `e2e` build tag (stub only), so the command above does not run E2E tests.
 
+**Concurrency (business rules, no DB):** `internal/domain` tests **`InvitationRegistry`** — pure in-memory model of the invitation limits (same invariants the service enforces via Mongo). Concurrent cases live in **`invitation_registry_test.go`**. Run **`go test -race ./internal/domain/...`** when CGO is available.
+
 ## Race detector
 
 ```bash
