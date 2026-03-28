@@ -67,7 +67,7 @@ test-race: ## go test -race ./... (requires CGO)
 	CGO_ENABLED=1 $(GO) test ./... -count=1 -race
 endif
 
-e2e: ## HTTP e2e tests: E2E_BASE_URL; set MONGO_URI to run migrate+seed before tests
+e2e: ## HTTP e2e (testcontainers Mongo + httptest API); optional E2E_BASE_URL+MONGO_URI for external API
 	$(GO) test -tags=e2e ./e2e/... -count=1 -v
 
 vet: ## go vet ./...

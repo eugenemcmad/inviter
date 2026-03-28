@@ -55,4 +55,4 @@ More options and **curl**: **[DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Env vars, local run, Docker, manual checks |
 | [TESTING.md](docs/TESTING.md) | Unit, race, integration, e2e |
 
-Use **`make help`** for targets (`dev`, `test-all`, `build`, `test`, `e2e`, …).
+Use **`make help`** for targets (`dev`, `test-all`, `build`, `test`, `e2e`, …). **E2E:** `make e2e` runs `go test -v -tags=e2e` so you see request logs and `--- PASS` per test; plain `go test -tags=e2e` without **`-v`** only prints the final `ok` line (Go’s default).

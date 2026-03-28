@@ -8,60 +8,17 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 	"time"
-
-	"inviter/internal/repository"
 )
-
-// e2eLimitInviteCode is a single-use invitation created in TestMain for limit-vs-duplicate tests.
-var e2eLimitInviteCode string
-
-func TestMain(m *testing.M) {
-	if os.Getenv("E2E_BASE_URL") == "" {
-		os.Exit(m.Run())
-	}
-	uri := os.Getenv("MONGO_URI")
-	if uri == "" {
-		os.Exit(m.Run())
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	dbName := os.Getenv("MONGO_DB")
-	if dbName == "" {
-		dbName = "inviter"
-	}
-	repo, err := repository.Connect(ctx, uri, dbName)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "e2e: connect Mongo: %v\n", err)
-		os.Exit(1)
-	}
-	defer func() { _ = repo.Close(context.Background()) }()
-	if err := repo.EnsureIndexes(ctx); err != nil {
-		fmt.Fprintf(os.Stderr, "e2e: EnsureIndexes: %v\n", err)
-		os.Exit(1)
-	}
-	if err := repo.SeedInvitations(ctx); err != nil {
-		fmt.Fprintf(os.Stderr, "e2e: SeedInvitations: %v\n", err)
-		os.Exit(1)
-	}
-	e2eLimitInviteCode = fmt.Sprintf("e2e-limit-%d", time.Now().UnixNano())
-	if err := repo.ReplaceInvitation(ctx, e2eLimitInviteCode, 1, 0); err != nil {
-		fmt.Fprintf(os.Stderr, "e2e: ReplaceInvitation: %v\n", err)
-		os.Exit(1)
-	}
-	os.Exit(m.Run())
-}
 
 func baseURL(t *testing.T) string {
 	t.Helper()
-	u := strings.TrimSpace(os.Getenv("E2E_BASE_URL"))
-	if u == "" {
-		t.Skip("set E2E_BASE_URL (e.g. http://127.0.0.1:3000)")
+	if suiteBaseURL == "" {
+		t.Fatal("e2e suite: suiteBaseURL not set")
 	}
-	return strings.TrimRight(u, "/")
+	return suiteBaseURL
 }
 
 func getPath(t *testing.T, base, path string) int {
@@ -151,16 +108,16 @@ func TestE2E_DuplicateReturns409(t *testing.T) {
 
 func TestE2E_LimitExhaustedReturns410(t *testing.T) {
 	base := baseURL(t)
-	if e2eLimitInviteCode == "" {
-		t.Skip("set E2E_BASE_URL and MONGO_URI so TestMain creates a one-slot invite")
+	if suiteLimitCode == "" {
+		t.Fatal("suiteLimitCode not set")
 	}
 	a := fmt.Sprintf("e2e-lim-a-%d@example.com", time.Now().UnixNano())
 	b := fmt.Sprintf("e2e-lim-b-%d@example.com", time.Now().UnixNano())
-	st1, body1 := postInvitation(t, base, e2eLimitInviteCode, "application/json", fmt.Sprintf(`{"Email":%q}`, a))
+	st1, body1 := postInvitation(t, base, suiteLimitCode, "application/json", fmt.Sprintf(`{"Email":%q}`, a))
 	if st1 != http.StatusOK {
 		t.Fatalf("first POST: status %d, body %q", st1, body1)
 	}
-	st2, body2 := postInvitation(t, base, e2eLimitInviteCode, "application/json", fmt.Sprintf(`{"Email":%q}`, b))
+	st2, body2 := postInvitation(t, base, suiteLimitCode, "application/json", fmt.Sprintf(`{"Email":%q}`, b))
 	if st2 != http.StatusGone {
 		t.Fatalf("second POST (limit): status %d, body %q", st2, body2)
 	}

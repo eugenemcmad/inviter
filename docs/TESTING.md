@@ -53,21 +53,52 @@ They cover: success path, unknown code, concurrent use up to limit **N**.
 
 ## E2E (HTTP)
 
-Runs against a **running** API (real process, real network).
+Build tag: **`e2e`**. By default the suite **starts MongoDB in Docker via testcontainers**, runs migrate/seed into an isolated DB name, serves the **same** chi stack as production on **`httptest.Server`** (real HTTP over TCP), and runs assertions — **no** manual `make dev` or `E2E_BASE_URL`.
 
 ```bash
+go test -v -tags=e2e ./e2e/... -count=1
+# or (same: Makefile passes -v)
 make e2e
 ```
 
-Build tag: **`e2e`**. Checks HTTP status and empty body.
+### What the e2e suite does (high level)
 
-| Variable | Role |
-|----------|------|
-| **`E2E_BASE_URL`** | Base URL, e.g. `http://127.0.0.1:3000`. Required — without it, E2E tests **skip**. |
-| **`MONGO_URI`** | Optional. If set together with `E2E_BASE_URL`, the test harness runs indexes + seed (same as `inviter-migrate`) into **`MONGO_DB`** (default `inviter`). Must match the DB your API uses. |
-| **`MONGO_DB`** | Database name (default `inviter`). |
+1. **`TestMain`** chooses a mode:
+   - **Default:** start **MongoDB 7** in Docker via **testcontainers**, wait until ready, read connection string.
+   - **Optional:** if **`E2E_BASE_URL`** is set, skip testcontainers; connect to **`MONGO_URI`** and seed the DB your external API uses (same **`MONGO_DB`** as the process, default `inviter`).
 
-Typical workflow: start Mongo and the API (`make dev` or Docker), set `E2E_BASE_URL`, add `MONGO_URI` if you want the harness to seed.
+2. **Database prep** (`prepareDB`, same as migrate intent):
+   - **`EnsureIndexes`** (unique `code`, unique `(invitationCode, email)`).
+   - **`SeedInvitations`** (three seed codes from the spec).
+   - Create a **one-slot** invitation (`maxUses = 1`) with a unique code for the “limit exhausted → 410” case.
+
+3. **HTTP stack** (default mode only):
+   - Wire **`chi`** like **`cmd/inviter-api`**: `RequestID`, `RequestLogger`, `RealIP`, `Recoverer`, then **`RegisterRoutes`** with **`Registration`** service and **`Pinger`** = same Mongo repo.
+   - Listen with **`httptest.Server`** (real HTTP over TCP to `localhost`); store base URL in **`suiteBaseURL`**.
+
+4. **Tests** run the **`net/http` client** against that base URL: **`GET /health`**, **`GET /ready`**, **`POST /api/v1/invitations/{code}`** with various bodies — assert status codes and empty body where required.
+
+5. **Teardown:** test binary exits → **`httptest`** closes, Mongo client disconnects, testcontainers **terminates** the Mongo container (default mode).
+
+**Why not mongo-express (or any Mongo UI) here:** E2E only needs a running MongoDB the app can reach. A web UI (e.g. **mongo-express** from `docker-compose.yml`) would add another image, port, and startup time but would not help these HTTP checks—they assert status codes and bodies, not collections in a browser—so the harness does not start it.
+
+**Important:** the `testing` package **does not** print subtest output, `PASS` lines, or stdout from handlers on success unless the test binary runs with **`-test.v`**. So use **`go test -v ...`** (or **`make e2e`**, which adds `-v`). Without `-v` you only see one line: `ok inviter/e2e …` — the tests still ran; logs and `--- PASS` are hidden by design.
+
+**Requires:** Docker available to the test process (Docker Desktop on Windows). First run may pull `mongo:7` and `testcontainers/ryuk`.
+
+### Why testcontainers instead of Compose in tests?
+
+| | **Docker Compose** | **Testcontainers** |
+|---|-------------------|-------------------|
+| Role here | Local dev (`make dev`, full stack) | Automated e2e from `go test` |
+| Lifecycle | Manual / Makefile | Programmatic: start Mongo → test → tear down |
+| CI | Needs compose file + wait scripts | Same Go test as locally, one dependency (Docker) |
+
+Compose stays the right tool for **human** workflows; testcontainers fits **fully automated** e2e without a second terminal.
+
+### Optional: external API
+
+To hit an **already running** API (debugging), set **`E2E_BASE_URL`** (e.g. `http://127.0.0.1:3000`). Then **`MONGO_URI`** is **required** so the harness can seed the **same** database the API uses; **`MONGO_DB`** defaults to `inviter`. Testcontainers is **not** started in this mode.
 
 ---
 

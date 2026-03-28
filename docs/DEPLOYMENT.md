@@ -32,7 +32,7 @@ See `.env.example` for env var names only.
 
 ## Swagger / OpenAPI
 
-В **формулировке задания** отдельный Swagger/OpenAPI **не обязателен**. В репозитории он добавлен как **распространённый стандарт** описания HTTP API: статика и спека в **`internal/api/swagger_static/`**, в браузере — **`GET /swagger/index.html`** (или редирект с **`GET /swagger`**). Спека загружается с того же хоста (`/swagger/swagger.yaml`).
+The assignment does not require Swagger/OpenAPI. This repo still ships it as a common way to document HTTP APIs: static files and **`swagger.yaml`** under **`internal/api/swagger_static/`**. Open **`GET /swagger/index.html`** in a browser (or follow the redirect from **`GET /swagger`**). The UI loads the spec from the same origin (`/swagger/swagger.yaml`).
 
 ## Run locally (recommended)
 
